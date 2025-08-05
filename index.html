@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Odisea Geométrica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #0c0c14; /* Un azul oscuro para el tema de geometría */
+            overflow: hidden;
+        }
+        body {
+            font-family: 'VT323', monospace;
+            color: #e0e0e0;
+        }
+        .nes-btn {
+            font-family: 'Press Start 2P', cursive;
+            position: relative;
+            display: inline-block;
+            padding: 12px 24px;
+            margin: 10px;
+            color: white;
+            background-color: #4a90e2; /* Azul para el tema de geometría */
+            border: 2px solid #000;
+            box-shadow: inset -4px -4px 0px 0px #275b91;
+            text-align: center;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.1s ease-in-out;
+        }
+        .nes-btn:hover:not(:disabled) {
+            background-color: #3a7bc8;
+            box-shadow: inset -6px -6px 0px 0px #1a4a7f;
+        }
+        .nes-btn:active:not(:disabled) {
+            box-shadow: inset 4px 4px 0px 0px #1a4a7f;
+        }
+        .nes-container {
+            position: relative;
+            margin: 4px;
+            padding: 2rem;
+            border: 4px solid #fff;
+            background-color: #1a2a3a;
+            box-shadow: 0 8px 0 #000;
+        }
+        .nes-container .title {
+            font-family: 'Press Start 2P', cursive;
+            position: absolute;
+            top: -1.2rem;
+            left: 1rem;
+            padding: 0 1rem;
+            background-color: #1a2a3a;
+            color: #39ff14; /* Verde neón */
+        }
+        .screen {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+            background: rgba(12, 12, 20, 0.97);
+        }
+        .screen.active {
+            display: flex;
+        }
+        #game-screen-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        #game-canvas {
+            background-color: #000;
+            border: 4px solid #39ff14;
+            width: 100%;
+            height: 80%;
+            max-width: 1200px;
+        }
+        #congrats-screen {
+            background: linear-gradient(45deg, #39ff14, #4a90e2, #39ff14, #4a90e2);
+            background-size: 400% 400%;
+            animation: gradient 3s ease infinite;
+            color: #fff;
+            text-shadow: 3px 3px 0 #000;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .scrollable-content {
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 20px;
+            border: 2px dashed #fff;
+            background: #111122;
+            margin-top: 20px;
+        }
+        .scrollable-content::-webkit-scrollbar { width: 12px; }
+        .scrollable-content::-webkit-scrollbar-track { background: #1a2a3a; border-left: 2px solid #fff; }
+        .scrollable-content::-webkit-scrollbar-thumb { background-color: #39ff14; border: 2px solid #fff; }
+    </style>
+</head>
+<body>
+
+    <div id="name-screen" class="screen active">
+        <div class="nes-container with-title text-center">
+            <h1 class="title">Odisea Geométrica</h1>
+            <p class="text-2xl mb-4">¡Saludos, explorador de formas!</p>
+            <p class="mb-6">Inserta tu alias para la historia:</p>
+            <input type="text" id="name-input" class="p-2 border-2 border-black text-black text-center w-full max-w-xs" placeholder="Escribe tu nombre aquí">
+            <button id="start-button" class="nes-btn mt-4">Iniciar Misión</button>
+        </div>
+    </div>
+
+    <div id="chapter-screen" class="screen">
+        <div class="nes-container with-title w-full max-w-4xl">
+            <h2 id="chapter-title" class="title"></h2>
+            <div id="chapter-content" class="scrollable-content">
+                <h3 class="text-2xl text-green-400 mb-4">Teoría</h3>
+                <p id="chapter-theory"></p>
+                <h3 class="text-2xl text-green-400 mt-6 mb-4">Fórmulas y Reglas</h3>
+                <pre id="chapter-formulas" class="bg-black p-4 border border-dashed"></pre>
+            </div>
+            <div class="text-center mt-6">
+                <button id="start-quiz-button" class="nes-btn">Comenzar Prueba</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="nes-container with-title w-full max-w-4xl">
+            <h2 id="quiz-title" class="title"></h2>
+            <div id="quiz-content" class="scrollable-content"></div>
+            <div class="text-center mt-6">
+                <button id="submit-quiz-button" class="nes-btn">Verificar Respuestas</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div id="game-screen-container">
+            <h2 id="game-title" class="text-3xl font-bold mb-1 text-green-400" style="font-family: 'Press Start 2P', cursive;"></h2>
+            <p id="game-instruction" class="mb-2 text-sm text-center"></p>
+            <div class="flex justify-around w-full max-w-md mb-2 text-xl">
+                <div>TIEMPO: <span id="game-timer">30</span></div>
+                <div>PUNTOS: <span id="game-score">0</span></div>
+            </div>
+            <canvas id="game-canvas"></canvas>
+        </div>
+    </div>
+
+    <div id="congrats-screen" class="screen text-center">
+        <h1 class="text-7xl" style="font-family: 'Press Start 2P', cursive;">¡FELICITACIONES!</h1>
+        <p class="text-4xl mt-4">Tu lógica es impecable. ¡Adelante!</p>
+        <button id="continue-button" class="nes-btn mt-10">Continuar</button>
+    </div>
+    
+    <div id="certificate-screen" class="screen">
+        <div class="nes-container with-title text-center">
+            <h2 class="title">Misión Cumplida</h2>
+            <p class="text-2xl mb-4">Has dominado este sector del conocimiento.</p>
+            <p class="mb-6">Descarga el pergamino de tu victoria.</p>
+            <button id="download-cert-button" class="nes-btn">Descargar Certificado</button>
+            <button id="next-chapter-button" class="nes-btn">Siguiente Misión</button>
+        </div>
+    </div>
+
+    <div id="final-certificate-screen" class="screen">
+        <div class="nes-container with-title text-center">
+            <h2 class="title">¡MAESTRO DE LA GEOMETRÍA!</h2>
+            <p class="text-2xl mb-4">¡Has conquistado la Odisea Geométrica!</p>
+            <p class="mb-6">Tu dominio de las formas es total. ¡Descarga tu certificado de Gran Maestro!</p>
+            <button id="download-final-cert-button" class="nes-btn">Descargar Certificado Final</button>
+        </div>
+    </div>
+    
+    <div id="message-modal" class="screen">
+         <div class="nes-container with-title text-center">
+            <p id="message-text" class="text-2xl mb-4"></p>
+            <button id="message-ok-button" class="nes-btn">Entendido</button>
+        </div>
+    </div>
+
+
+<script>
+// =================================================================================
+// MOTOR PRINCIPAL Y ESTADO DEL JUEGO
+// =================================================================================
+const gameState = {
+    userName: '',
+    currentChapter: 0,
+    chapters: []
+};
+
+const { jsPDF } = window.jspdf;
+
+const chaptersData = [
+    // --- CAPÍTULO 1: Ángulos y Triángulos ---
+    {
+        title: "Capítulo 1: Ángulos y Triángulos",
+        theory: `
+La geometría es la rama de las matemáticas que estudia las propiedades del espacio, como son: puntos, rectas, planos, polígonos, poliedros, curvas, superficies, etc. Se ocupa de los problemas métricos como el cálculo del área y diámetro de figuras planas y de la superficie y volumen de cuerpos sólidos. Uno de los conceptos más básicos es el <strong>ángulo</strong>, que es la figura formada por dos semirrectas, llamadas lados, que comparten un mismo punto final, llamado vértice. Los ángulos se miden en grados (°).
+<br><br>
+Los ángulos se clasifican según su medida: un <strong>ángulo agudo</strong> mide menos de 90°; un <strong>ángulo recto</strong> mide exactamente 90°; y un <strong>ángulo obtuso</strong> mide más de 90° pero menos de 180°. Estos conceptos son fundamentales para construir formas más complejas. La forma más simple de polígono es el <strong>triángulo</strong>, una figura de tres lados y tres ángulos.
+<br><br>
+Los triángulos también se clasifican. Por sus lados, pueden ser: <strong>equiláteros</strong> (los tres lados iguales), <strong>isósceles</strong> (dos lados iguales) o <strong>escalenos</strong> (ningún lado igual). Por sus ángulos, pueden ser acutángulos (tres ángulos agudos), rectángulos (un ángulo recto) u obtusángulos (un ángulo obtuso). Una propiedad universal y crucial de cualquier triángulo plano es que la <strong>suma de sus tres ángulos interiores siempre es 180°</strong>. Esto nos permite encontrar la medida de un ángulo si conocemos los otros dos. Por ejemplo, si un triángulo tiene ángulos de 50° y 70°, el tercer ángulo debe medir 180° - 50° - 70° = 60°.
+`,
+        formulas: `
+Ángulo Agudo: Medida < 90°
+Ángulo Recto: Medida = 90°
+Ángulo Obtuso: Medida > 90°
+Triángulo: Polígono de 3 lados y 3 ángulos.
+Clasificación por lados:
+- Equilátero: 3 lados iguales.
+- Isósceles: 2 lados iguales.
+- Escaleno: 3 lados diferentes.
+Regla de Oro del Triángulo: La suma de los ángulos interiores es siempre 180°.
+(∠A + ∠B + ∠C = 180°)
+`,
+        quiz: [
+            { q: "Un ángulo que mide 89° es un ángulo...", a: ["Recto", "Agudo", "Obtuso", "Llano"], correct: 1 },
+            { q: "La suma de los ángulos interiores de un triángulo es:", a: ["90°", "360°", "180°", "Depende del triángulo"], correct: 2 },
+            { q: "Si un triángulo tiene ángulos de 30° y 100°, ¿cuánto mide el tercer ángulo?", a: ["50°", "60°", "90°", "40°"], correct: 0 },
+            { q: "Un triángulo con dos lados iguales y uno diferente se llama:", a: ["Equilátero", "Escaleno", "Rectángulo", "Isósceles"], correct: 3 },
+            { q: "¿Cuál es la medida de un ángulo recto?", a: ["45°", "90°", "180°", "0°"], correct: 1 },
+            { q: "Un triángulo no puede tener dos ángulos...", a: ["Agudos", "Rectos", "Iguales", "Menores de 60°"], correct: 1 },
+            { q: "Si un triángulo isósceles tiene un ángulo de 100°, ¿cuánto miden los otros dos?", a: ["40° y 40°", "50° y 30°", "80° y 20°", "45° y 35°"], correct: 0 },
+            { q: "¿Qué tipo de triángulo tiene todos sus lados diferentes?", a: ["Isósceles", "Equilátero", "Escaleno", "Acutángulo"], correct: 2 },
+            { q: "Un ángulo de 150° es un ángulo...", a: ["Obtuso", "Agudo", "Completo", "Recto"], correct: 0 },
+            { q: "En un triángulo rectángulo, si un ángulo agudo mide 25°, ¿cuánto mide el otro?", a: ["65°", "75°", "25°", "155°"], correct: 0 },
+        ],
+        game: {
+            title: "Clasificador de Ángulos",
+            instruction: "Atrapa los ángulos del tipo requerido. ¡Consigue 100 puntos!",
+            type: "collecting",
+        }
+    },
+    // --- CAPÍTULO 2: El Teorema de Pitágoras ---
+    {
+        title: "Capítulo 2: El Teorema de Pitágoras",
+        theory: `
+Dentro del universo de los triángulos, el <strong>triángulo rectángulo</strong> ocupa un lugar de honor. Se define como un triángulo que tiene un ángulo interior de exactamente 90° (un ángulo recto). Los dos lados que forman el ángulo recto se llaman <strong>catetos</strong>, y el lado opuesto al ángulo recto, que es siempre el más largo, se llama <strong>hipotenusa</strong>. Existe una relación mágica y fundamental entre las longitudes de estos tres lados, descubierta (o popularizada) por el antiguo matemático griego Pitágoras.
+<br><br>
+El <strong>Teorema de Pitágoras</strong> establece que en todo triángulo rectángulo, el cuadrado de la longitud de la hipotenusa es igual a la suma de los cuadrados de las longitudes de los dos catetos. Si llamamos 'a' y 'b' a las longitudes de los catetos y 'c' a la longitud de la hipotenusa, la fórmula se expresa de manera concisa y elegante como:
+<br><br>
+<div class='text-center text-2xl text-yellow-300 my-4'>a² + b² = c²</div>
+<br>
+Esta fórmula es una de las herramientas más poderosas de la geometría. Nos permite calcular la longitud de un lado de un triángulo rectángulo si conocemos las longitudes de los otros dos. Por ejemplo, si un cateto 'a' mide 3 unidades y el otro cateto 'b' mide 4 unidades, podemos encontrar la hipotenusa 'c' así:
+<br>
+c² = 3² + 4² = 9 + 16 = 25.
+<br>
+Para encontrar 'c', tomamos la raíz cuadrada de 25, lo que nos da c = 5. El conjunto de números enteros (3, 4, 5) que satisface el teorema se conoce como una <strong>terna pitagórica</strong>.
+<br><br>
+El teorema no solo se aplica a la geometría plana, sino que es fundamental en campos como la física, la ingeniería, la navegación y la computación gráfica para calcular distancias, vectores y trayectorias. Es un pilar del razonamiento matemático que conecta la geometría con el álgebra.
+`,
+        formulas: `
+Triángulo Rectángulo: Triángulo con un ángulo de 90°.
+Catetos (a, b): Los dos lados que forman el ángulo de 90°.
+Hipotenusa (c): El lado opuesto al ángulo de 90° (el más largo).
+Teorema de Pitágoras: a² + b² = c²
+Para encontrar la hipotenusa: c = √(a² + b²)
+Para encontrar un cateto (ej. a): a = √(c² - b²)
+Terna Pitagórica: Un conjunto de tres enteros positivos (a, b, c) tal que a² + b² = c².
+Ejemplos de Ternas: (3, 4, 5), (5, 12, 13), (8, 15, 17)
+`,
+        quiz: [
+            { q: "En un triángulo rectángulo, el lado más largo se llama:", a: ["Cateto", "Vértice", "Hipotenusa", "Base"], correct: 2 },
+            { q: "La fórmula del Teorema de Pitágoras es:", a: ["a + b = c", "a² - b² = c²", "a² + b² = c²", "a × b = c"], correct: 2 },
+            { q: "Si los catetos miden 6 y 8, ¿cuánto mide la hipotenusa?", a: ["14", "100", "48", "10"], correct: 3 }, // 36+64=100, c=10
+            { q: "Si la hipotenusa mide 13 y un cateto mide 5, ¿cuánto mide el otro cateto?", a: ["8", "12", "18", "144"], correct: 1 }, // 169-25=144, b=12
+            { q: "El Teorema de Pitágoras se aplica a triángulos...", a: ["Isósceles", "Equiláteros", "Cualquier triángulo", "Rectángulos"], correct: 3 },
+            { q: "El conjunto (3, 4, 5) se conoce como una...", a: ["Trinidad geométrica", "Terna pitagórica", "Serie de Euclides", "Proporción áurea"], correct: 1 },
+            { q: "Si los dos catetos de un triángulo rectángulo son iguales y miden 1, ¿cuánto mide la hipotenusa?", a: ["2", "√2", "1", "√3"], correct: 1 }, // 1²+1²=2, c=√2
+            { q: "¿Cuál de estos NO es una terna pitagórica?", a: ["(5, 12, 13)", "(8, 15, 17)", "(6, 8, 10)", "(4, 5, 6)"], correct: 3 }, // 16+25=41 != 36
+            { q: "Un carpintero quiere asegurarse de que una esquina es de 90°. Mide 3m por un lado y 4m por el otro. La diagonal debe medir:", a: ["6m", "7m", "5m", "3.5m"], correct: 2 },
+            { q: "Para encontrar un cateto ('a'), la fórmula correcta es:", a: ["a = c - b", "a = c² + b²", "a = √(c² - b²)", "a = √(c² + b²)"], correct: 2 },
+        ],
+        game: {
+            title: "Calculadora Pitagórica",
+            instruction: "Calcula el lado faltante ('c') y arrastra el valor correcto a la caja. ¡Resuelve 3 problemas!",
+            type: "balancing", // Se reutiliza el motor con diferente renderizado
+        }
+    },
+];
+
+// --- El resto del código JS (navegación, motor de juego, etc.) está adaptado para Geometría.
+
+function initializeGameState() {
+    gameState.chapters = chaptersData.map((_, index) => ({
+        unlocked: index === 0,
+        quizPassed: false,
+        gamePassed: false,
+    }));
+}
+
+const screens = {
+    nameScreen: document.getElementById('name-screen'),
+    chapterScreen: document.getElementById('chapter-screen'),
+    quizScreen: document.getElementById('quiz-screen'),
+    gameScreen: document.getElementById('game-screen'),
+    congratsScreen: document.getElementById('congrats-screen'),
+    certificateScreen: document.getElementById('certificate-screen'),
+    finalCertificateScreen: document.getElementById('final-certificate-screen'),
+    messageModal: document.getElementById('message-modal'),
+};
+
+function showScreen(screenName) {
+    Object.values(screens).forEach(screen => screen.classList.remove('active'));
+    if (screens[screenName]) {
+        screens[screenName].classList.add('active');
+    }
+}
+
+function showMessage(text, onOk) {
+    document.getElementById('message-text').textContent = text;
+    const okButton = document.getElementById('message-ok-button');
+    const newOkButton = okButton.cloneNode(true);
+    okButton.parentNode.replaceChild(newOkButton, okButton);
+    newOkButton.addEventListener('click', () => {
+        showScreen('none');
+        if (onOk) onOk();
+    }, { once: true });
+    showScreen('messageModal');
+}
+
+let audioCtx;
+function playTriumphSound() {
+    if (!audioCtx) {
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {
+            console.error("Web Audio API is not supported in this browser");
+            return;
+        }
+    }
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    const now = audioCtx.currentTime;
+    gainNode.gain.setValueAtTime(0.2, now);
+    oscillator.type = 'sawtooth';
+    oscillator.frequency.setValueAtTime(261.63, now);
+    gainNode.gain.exponentialRampToValueAtTime(0.3, now + 0.1);
+    oscillator.frequency.setValueAtTime(329.63, now + 0.2);
+    oscillator.frequency.setValueAtTime(392.00, now + 0.4);
+    oscillator.frequency.setValueAtTime(523.25, now + 0.6);
+    gainNode.gain.exponentialRampToValueAtTime(0.5, now + 0.7);
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 3);
+}
+
+function loadChapter(chapterIndex) {
+    if (chapterIndex >= chaptersData.length) {
+        showScreen('finalCertificateScreen');
+        return;
+    }
+    const chapter = chaptersData[chapterIndex];
+    const chapterState = gameState.chapters[chapterIndex];
+    if (!chapterState.unlocked) {
+        showMessage("Misión bloqueada. Completa la misión anterior primero.");
+        return;
+    }
+    gameState.currentChapter = chapterIndex;
+    document.getElementById('chapter-title').textContent = chapter.title;
+    document.getElementById('chapter-theory').innerHTML = chapter.theory;
+    document.getElementById('chapter-formulas').textContent = chapter.formulas;
+    showScreen('chapterScreen');
+}
+
+function startQuiz() {
+    const chapterIndex = gameState.currentChapter;
+    const chapter = chaptersData[chapterIndex];
+    const quizContent = document.getElementById('quiz-content');
+    document.getElementById('quiz-title').textContent = `Prueba: ${chapter.title}`;
+    quizContent.innerHTML = '';
+    chapter.quiz.forEach((q, index) => {
+        const questionDiv = document.createElement('div');
+        questionDiv.className = 'mb-6';
+        const questionP = document.createElement('p');
+        questionP.className = 'mb-2 text-lg';
+        questionP.textContent = `${index + 1}. ${q.q}`;
+        questionDiv.appendChild(questionP);
+        const optionsDiv = document.createElement('div');
+        q.a.forEach((answer, ansIndex) => {
+            const label = document.createElement('label');
+            label.className = 'block p-2 my-1 border-2 border-transparent hover:border-green-400 cursor-pointer';
+            const input = document.createElement('input');
+            input.type = 'radio';
+            input.name = `question-${index}`;
+            input.value = ansIndex;
+            input.className = 'mr-4';
+            label.appendChild(input);
+            label.appendChild(document.createTextNode(answer));
+            optionsDiv.appendChild(label);
+        });
+        questionDiv.appendChild(optionsDiv);
+        quizContent.appendChild(questionDiv);
+    });
+    showScreen('quizScreen');
+}
+
+function submitQuiz() {
+    const chapterIndex = gameState.currentChapter;
+    const chapter = chaptersData[chapterIndex];
+    let score = 0;
+    chapter.quiz.forEach((q, index) => {
+        const selected = document.querySelector(`input[name="question-${index}"]:checked`);
+        if (selected && parseInt(selected.value) === q.correct) {
+            score++;
+        }
+    });
+    if (score >= 8) {
+        gameState.chapters[chapterIndex].quizPassed = true;
+        showCongratsScreen();
+    } else {
+        showMessage(`Puntuación: ${score}/10. Se requiere 8 para pasar. Repasa la teoría y vuelve a intentarlo.`, () => {
+            loadChapter(chapterIndex);
+        });
+    }
+}
+
+function showCongratsScreen() {
+    playTriumphSound();
+    showScreen('congratsScreen');
+    const continueButton = document.getElementById('continue-button');
+    const newContinueButton = continueButton.cloneNode(true);
+    continueButton.parentNode.replaceChild(newContinueButton, continueButton);
+    newContinueButton.addEventListener('click', startGame, { once: true });
+}
+
+function generateCertificate(isFinal = false) {
+    const doc = new jsPDF();
+    const chapterIndex = gameState.currentChapter;
+    const chapter = chaptersData[chapterIndex];
+    const userName = gameState.userName;
+    const today = new Date().toLocaleDateString('es-ES');
+    doc.rect(5, 5, doc.internal.pageSize.width - 10, doc.internal.pageSize.height - 10, 'S');
+    doc.setFontSize(30);
+    doc.setFont('helvetica', 'bold');
+    doc.text("Certificado de Maestría Geométrica", 105, 40, null, null, 'center');
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'normal');
+    doc.text("Otorgado a:", 105, 70, null, null, 'center');
+    doc.setFontSize(26);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(74, 144, 226);
+    doc.text(userName, 105, 90, null, null, 'center');
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'normal');
+    if (isFinal) {
+        doc.text("Por la exitosa conquista de la", 105, 120, null, null, 'center');
+        doc.setFontSize(22);
+        doc.setFont('helvetica', 'bold');
+        doc.text("Odisea Geométrica", 105, 135, null, null, 'center');
+    } else {
+        doc.text("Por el dominio absoluto del", 105, 120, null, null, 'center');
+        doc.setFontSize(22);
+        doc.setFont('helvetica', 'bold');
+        doc.text(chapter.title, 105, 135, null, null, 'center');
+    }
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'italic');
+    doc.text(`Fecha de finalización: ${today}`, 105, 160, null, null, 'center');
+    doc.text("Maestro de las Formas", 60, 220, null, null, 'center');
+    doc.line(20, 210, 100, 210);
+    doc.save(`${isFinal ? 'Certificado_Geometria_Final' : 'Certificado_Geometria_' + (chapterIndex + 1)}_${userName}.pdf`);
+}
+
+// =================================================================================
+// MOTOR DEL JUEGO
+// =================================================================================
+let gameInterval, gameTimerInterval;
+let gameCanvas, ctx;
+let gameActive = false;
+let gameScore = 0;
+let gameTime = 30;
+let gameObjects = [];
+let gameConfig = {};
+let currentEventListeners = [];
+
+function resizeCanvas() {
+    if (!gameCanvas) return;
+    gameCanvas.width = gameCanvas.clientWidth;
+    gameCanvas.height = gameCanvas.clientHeight;
+    if(gameConfig.type === 'balancing' && gameActive) setupBalancing();
+    if (gameActive) renderGame();
+}
+
+function getEventCoordinates(event) {
+    const rect = gameCanvas.getBoundingClientRect();
+    let x, y;
+    if (event.touches && event.touches.length > 0) {
+        x = event.touches[0].clientX - rect.left;
+        y = event.touches[0].clientY - rect.top;
+    } else {
+        x = event.clientX - rect.left;
+        y = event.clientY - rect.top;
+    }
+    return { x, y };
+}
+
+function cleanupEventListeners() {
+    currentEventListeners.forEach(({ event, handler }) => {
+        window.removeEventListener(event, handler);
+        gameCanvas.removeEventListener(event, handler);
+    });
+    currentEventListeners = [];
+}
+
+function startGame() {
+    const chapterIndex = gameState.currentChapter;
+    const chapter = chaptersData[chapterIndex];
+    gameConfig = chapter.game;
+    gameCanvas = document.getElementById('game-canvas');
+    ctx = gameCanvas.getContext('2d');
+    document.getElementById('game-title').textContent = gameConfig.title;
+    document.getElementById('game-instruction').textContent = gameConfig.instruction;
+    resetGameState();
+    setupGameType();
+    showScreen('gameScreen');
+    setTimeout(() => {
+        resizeCanvas();
+        gameActive = true;
+        gameInterval = setInterval(gameLoop, 1000 / 60);
+        gameTimerInterval = setInterval(updateTimer, 1000);
+    }, 100);
+}
+
+function resetGameState() {
+    gameScore = 0;
+    gameTime = 30;
+    gameObjects = [];
+    document.getElementById('game-score').textContent = gameScore;
+    document.getElementById('game-timer').textContent = gameTime;
+    if (gameInterval) clearInterval(gameInterval);
+    if (gameTimerInterval) clearInterval(gameTimerInterval);
+    cleanupEventListeners();
+}
+
+function gameLoop() {
+    if (!gameActive) return;
+    updateGame();
+    renderGame();
+}
+
+function updateTimer() {
+    if (!gameActive) return;
+    gameTime--;
+    document.getElementById('game-timer').textContent = gameTime;
+    if (gameTime <= 0) endGame(false);
+}
+
+function updateGame() {
+    if (!gameCanvas || !ctx) return;
+    switch (gameConfig.type) {
+        case 'collecting': updateCollecting(); break;
+        case 'balancing': break;
+    }
+}
+
+function renderGame() {
+    if (!gameCanvas || !ctx) return;
+    ctx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+    switch (gameConfig.type) {
+        case 'collecting': renderCollecting(); break;
+        case 'balancing': renderBalancing(); break;
+    }
+}
+
+function endGame(isWin) {
+    gameActive = false;
+    clearInterval(gameInterval);
+    clearInterval(gameTimerInterval);
+    cleanupEventListeners();
+    if (isWin) {
+        const chapterIndex = gameState.currentChapter;
+        gameState.chapters[chapterIndex].gamePassed = true;
+        if (chapterIndex + 1 < gameState.chapters.length) {
+            gameState.chapters[chapterIndex + 1].unlocked = true;
+        }
+        showScreen('certificateScreen');
+    } else {
+        showMessage("Tiempo agotado. La simulación ha fallado. Debes reiniciar la misión.", () => {
+            loadChapter(gameState.currentChapter);
+        });
+    }
+}
+
+function setupGameType() {
+    const addGameListener = (event, handler) => {
+        gameCanvas.addEventListener(event, handler);
+        currentEventListeners.push({ event, handler });
+    };
+    const addWindowListener = (event, handler) => {
+        window.addEventListener(event, handler);
+        currentEventListeners.push({ event, handler });
+    };
+
+    switch (gameConfig.type) {
+        case 'collecting':
+            setupCollectingPlayer();
+            setInterval(generateCollectible, 1500);
+            addWindowListener('keydown', handleCollectingKeyDown);
+            const moveHandler = (e) => { e.preventDefault(); handleCollectingTouch(e); };
+            addGameListener('touchmove', moveHandler);
+            addGameListener('mousemove', moveHandler);
+            break;
+        case 'balancing':
+            setupBalancing();
+            const down = (e) => { e.preventDefault(); handleBalancingMouseDown(e); };
+            const move = (e) => { e.preventDefault(); handleBalancingMouseMove(e); };
+            const up = (e) => { e.preventDefault(); handleBalancingMouseUp(e); };
+            addGameListener('mousedown', down);
+            addGameListener('mousemove', move);
+            addGameListener('mouseup', up);
+            addGameListener('touchstart', down);
+            addGameListener('touchmove', move);
+            addGameListener('touchend', up);
+            break;
+    }
+}
+
+// --- Lógica Específica por Tipo de Juego ---
+
+// 1. Collecting (Capítulo 1: Ángulos)
+let player, targetAngleType;
+function setupCollectingPlayer() {
+    player = {
+        x: gameCanvas.width / 2 - 25,
+        y: gameCanvas.height - 60,
+        width: gameCanvas.width / 15,
+        height: gameCanvas.width / 15,
+        speed: 15
+    };
+    generateCollectingTarget();
+}
+function generateCollectingTarget() {
+    const types = [
+        { name: 'AGUDO', condition: val => val < 90, text: 'Recolecta Ángulos AGUDOS (<90°)' },
+        { name: 'RECTO', condition: val => val === 90, text: 'Recolecta Ángulos RECTOS (=90°)' },
+        { name: 'OBTUSO', condition: val => val > 90, text: 'Recolecta Ángulos OBTUSOS (>90°)' },
+    ];
+    targetAngleType = types[Math.floor(Math.random() * types.length)];
+    document.getElementById('game-instruction').textContent = targetAngleType.text;
+}
+function generateCollectible() {
+    if (!gameActive) return;
+    const isCorrectType = Math.random() > 0.4;
+    let angleValue;
+    if (isCorrectType) {
+        if (targetAngleType.name === 'AGUDO') angleValue = Math.floor(Math.random() * 89) + 1;
+        else if (targetAngleType.name === 'RECTO') angleValue = 90;
+        else angleValue = Math.floor(Math.random() * 89) + 91;
+    } else {
+        const wrongTypes = ['AGUDO', 'RECTO', 'OBTUSO'].filter(t => t !== targetAngleType.name);
+        const wrongType = wrongTypes[Math.floor(Math.random() * wrongTypes.length)];
+        if (wrongType === 'AGUDO') angleValue = Math.floor(Math.random() * 89) + 1;
+        else if (wrongType === 'RECTO') angleValue = 90;
+        else angleValue = Math.floor(Math.random() * 89) + 91;
+    }
+    const text = `${angleValue}°`;
+    const size = gameCanvas.width / 18;
+    gameObjects.push({
+        text: text,
+        value: angleValue,
+        x: Math.random() * (gameCanvas.width - size),
+        y: -size,
+        width: size * (text.length / 2.5),
+        height: size,
+        speed: Math.random() * 1 + 1,
+        isCorrect: targetAngleType.condition(angleValue)
+    });
+}
+function updateCollecting() {
+    gameObjects.forEach((obj, index) => {
+        obj.y += obj.speed;
+        if (player.x < obj.x + obj.width && player.x + player.width > obj.x && player.y < obj.y + obj.height && player.y + player.height > obj.y) {
+            if (obj.isCorrect) gameScore += 10;
+            else gameScore -= 5;
+            document.getElementById('game-score').textContent = gameScore;
+            gameObjects.splice(index, 1);
+            if (gameScore >= 100) endGame(true);
+        }
+        if (obj.y > gameCanvas.height) gameObjects.splice(index, 1);
+    });
+}
+function renderCollecting() {
+    ctx.fillStyle = '#4a90e2';
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+    gameObjects.forEach(obj => {
+        ctx.fillStyle = obj.isCorrect ? '#39ff14' : '#ff4d4d';
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.fillStyle = '#000';
+        ctx.font = `${obj.height * 0.6}px "Press Start 2P"`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(obj.text, obj.x + obj.width / 2, obj.y + obj.height / 2);
+    });
+}
+function handleCollectingKeyDown(event) {
+    if (!gameActive) return;
+    if (event.key === 'ArrowLeft') player.x -= player.speed;
+    else if (event.key === 'ArrowRight') player.x += player.speed;
+    if (player.x < 0) player.x = 0;
+    if (player.x + player.width > gameCanvas.width) player.x = gameCanvas.width - player.width;
+}
+function handleCollectingTouch(event) {
+    if (!gameActive || !player) return;
+    const { x } = getEventCoordinates(event);
+    player.x = x - player.width / 2;
+    if (player.x < 0) player.x = 0;
+    if (player.x + player.width > gameCanvas.width) player.x = gameCanvas.width - player.width;
+}
+
+// 2. Balancing (Capítulo 2: Pitágoras)
+let pythagoreanProblem, balanceBox, draggableNumbers, draggedNumber;
+function setupBalancing() {
+    const triples = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]];
+    const problem = triples[Math.floor(Math.random() * triples.length)];
+    pythagoreanProblem = { a: problem[0], b: problem[1], solution: problem[2] };
+    balanceBox = { x: 0, y: 0, width: 0, height: 0, value: null, label: 'c = ?' };
+    draggableNumbers = [];
+    const options = [pythagoreanProblem.solution, pythagoreanProblem.solution - 1, pythagoreanProblem.solution + 1, pythagoreanProblem.solution + 2, pythagoreanProblem.a + pythagoreanProblem.b].filter((v, i, a) => a.indexOf(v) === i && v > 0);
+    options.sort(() => Math.random() - 0.5);
+    options.forEach((val, i) => {
+        draggableNumbers.push({ value: val, x: 0, y: 0, startX: 0, startY: 0, radius: 0, isDragging: false });
+    });
+    draggedNumber = null;
+}
+function renderBalancing() {
+    const w = gameCanvas.width;
+    const h = gameCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+    // Draw Triangle
+    const triHeight = h * 0.4;
+    const triWidth = triHeight * (pythagoreanProblem.b / pythagoreanProblem.a);
+    conststartX = w * 0.5 - triWidth / 2;
+    const startY = h * 0.65;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY); // Bottom-left
+    ctx.lineTo(startX, startY - triHeight); // Top-left
+    ctx.lineTo(startX + triWidth, startY); // Bottom-right
+    ctx.closePath();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    // Draw right angle symbol
+    ctx.strokeRect(startX, startY - 20, 20, 20);
+    // Draw Labels
+    ctx.fillStyle = '#39ff14';
+    ctx.font = `${w / 25}px "Press Start 2P"`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`a = ${pythagoreanProblem.a}`, startX - 30, startY - triHeight / 2);
+    ctx.fillText(`b = ${pythagoreanProblem.b}`, startX + triWidth / 2, startY + 20);
+    ctx.fillStyle = '#ff4d4d';
+    ctx.fillText(`c = ?`, startX + triWidth / 2, startY - triHeight / 2 - 20);
+    // Draw Drop Box
+    const box = balanceBox;
+    box.width = w / 5; box.height = h / 7;
+    box.x = w / 2 - box.width / 2; box.y = h * 0.8;
+    ctx.strokeStyle = '#fff';
+    ctx.strokeRect(box.x, box.y, box.width, box.height);
+    if (box.value !== null) {
+        ctx.fillStyle = '#fff';
+        ctx.font = `${w / 20}px "Press Start 2P"`;
+        ctx.fillText(box.value, box.x + box.width / 2, box.y + box.height / 2);
+    }
+    // Draw Draggable Numbers
+    draggableNumbers.forEach((num, i) => {
+        num.radius = w / 22;
+        if (!num.isDragging) {
+            num.x = (w / (draggableNumbers.length + 1)) * (i + 1);
+            num.y = h * 0.2;
+            num.startX = num.x; num.startY = num.y;
+        }
+        ctx.beginPath();
+        ctx.arc(num.x, num.y, num.radius, 0, Math.PI * 2);
+        ctx.fillStyle = num.isDragging ? 'green' : '#4a90e2';
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = `${num.radius * 0.8}px "Press Start 2P"`;
+        ctx.fillText(num.value, num.x, num.y);
+    });
+}
+function handleBalancingMouseDown(event) {
+    if (!gameActive) return;
+    const { x, y } = getEventCoordinates(event);
+    draggableNumbers.forEach(num => {
+        const distance = Math.sqrt((x - num.x) ** 2 + (y - num.y) ** 2);
+        if (distance < num.radius) {
+            draggedNumber = num;
+            num.isDragging = true;
+        }
+    });
+}
+function handleBalancingMouseMove(event) {
+    if (!draggedNumber) return;
+    const { x, y } = getEventCoordinates(event);
+    draggedNumber.x = x;
+    draggedNumber.y = y;
+}
+function handleBalancingMouseUp(event) {
+    if (!draggedNumber) return;
+    const box = balanceBox;
+    if (draggedNumber.x > box.x && draggedNumber.x < box.x + box.width && draggedNumber.y > box.y && draggedNumber.y < box.y + box.height) {
+        box.value = draggedNumber.value;
+        checkBalanceSolution();
+        draggableNumbers = draggableNumbers.filter(n => n !== draggedNumber);
+    } else {
+        draggedNumber.x = draggedNumber.startX;
+        draggedNumber.y = draggedNumber.startY;
+    }
+    draggedNumber.isDragging = false;
+    draggedNumber = null;
+}
+function checkBalanceSolution() {
+    if (balanceBox.value === pythagoreanProblem.solution) {
+        gameScore++;
+        document.getElementById('game-score').textContent = gameScore;
+        if (gameScore >= 3) {
+            endGame(true);
+        } else {
+            showMessage("¡Correcto! Siguiente problema.", setupBalancing);
+        }
+    } else {
+        gameTime -= 10;
+        document.getElementById('game-timer').textContent = gameTime;
+        showMessage(`Incorrecto. La respuesta era ${pythagoreanProblem.solution}.`, setupBalancing);
+    }
+}
+
+
+// =================================================================================
+// INICIALIZACIÓN
+// =================================================================================
+window.onload = () => {
+    initializeGameState();
+    document.getElementById('start-button').addEventListener('click', () => {
+        const nameInput = document.getElementById('name-input');
+        if (nameInput.value.trim() === '') {
+            showMessage("Se requiere un alias para la misión.");
+        } else {
+            gameState.userName = nameInput.value.trim();
+            loadChapter(0);
+        }
+    });
+    document.getElementById('start-quiz-button').addEventListener('click', startQuiz);
+    document.getElementById('submit-quiz-button').addEventListener('click', submitQuiz);
+    document.getElementById('download-cert-button').addEventListener('click', () => generateCertificate(false));
+    document.getElementById('next-chapter-button').addEventListener('click', () => loadChapter(gameState.currentChapter + 1));
+    document.getElementById('download-final-cert-button').addEventListener('click', () => generateCertificate(true));
+    window.addEventListener('resize', resizeCanvas, false);
+};
+
+</script>
+</body>
+</html>
